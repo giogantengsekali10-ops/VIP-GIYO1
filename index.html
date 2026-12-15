@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131b"><title>VIP GIYO — One Game</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1018;--panel:#171d29;--line:#30394a;--muted:#9aa6b8;--gold:#f2c46d;--red:#f06b72;--blue:#72adff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#3a2830 0,transparent 42%),var(--bg);font:15px system-ui,Arial;color:#f5f6fa}
+main{max-width:720px;margin:0 auto;padding:26px 16px 50px}.brand{text-align:center;margin:8px 0 24px}.dice{font-size:34px}.brand h1{margin:2px 0;color:var(--gold);letter-spacing:.16em;font-size:26px}.brand p{margin:0;color:var(--muted);font-size:11px;letter-spacing:.16em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}h2{font-size:15px;margin:0 0 10px}.hint{font-size:12px;color:var(--muted);margin:0 0 12px}
+textarea{width:100%;min-height:220px;resize:vertical;background:#0b0f17;border:1px solid #384256;border-radius:12px;color:#f5f6fa;padding:13px;font:12px/1.55 ui-monospace,Consolas,monospace;outline:none}textarea:focus{border-color:var(--gold)}
+button{width:100%;border:0;border-radius:12px;padding:14px;margin-top:12px;background:linear-gradient(110deg,#f2c46d,#d99543);color:#21180a;font-weight:850;font-size:14px;cursor:pointer}
+.result{display:none;text-align:center;padding:24px 16px}.result.show{display:block}.overline{color:var(--muted);font-size:11px;letter-spacing:.16em}.pick{font-size:76px;line-height:1.15;font-weight:900;margin:8px 0}.pick.k{color:var(--blue)}.pick.b{color:var(--red)}.sub{color:#dce2ec}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}.stat{background:#101622;border:1px solid #2c3546;border-radius:12px;padding:12px 6px}.stat b{display:block;font-size:22px}.stat span{font-size:10px;color:var(--muted)}
+.pills{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:12px}.pill{border:1px solid #3b465a;border-radius:30px;padding:5px 9px;color:#c5cfdf;font-size:11px}
+.note{font-size:11px;line-height:1.5;color:#aeb8c8;background:#101622;border-radius:10px;padding:11px;margin-top:14px}.error{color:#ff9da5;font-size:12px;margin-top:10px;min-height:18px}
+footer{text-align:center;color:#748096;font-size:11px;margin-top:20px}
+@media(max-width:420px){main{padding:18px 12px 35px}.panel{padding:14px}.pick{font-size:66px}}
+</style></head>
+<body><main>
+<header class="brand"><div class="dice">🎲</div><h1>VIP GIYO</h1><p>ONE GAME • QUICK ANALYSIS</p></header>
+<section class="panel">
+<h2>TEMPEL LAST WIN</h2><p class="hint">Tempel pesan LW Telegram lengkap. Data hanya diproses di browser ini dan tidak dikirim ke server.</p>
+<textarea id="lw" placeholder="DEV : IP 11&#10;ROL : SAFARI&#10;&#10;LAST WIN : (@username)&#10;GAME 1 : B 16 5000&#10;GAME 2 : K 31 15000"></textarea>
+<button id="go">ANALISIS 1 GAME BERIKUTNYA</button><div class="error" id="err"></div>
+</section>
+<section class="panel result" id="result">
+<div class="overline">TEBAKAN HIBURAN • SATU GAME</div><div id="pick" class="pick">K</div><div class="sub" id="meaning">KECIL</div>
+<div class="pills" id="meta"></div>
+<div class="stats">
+<div class="stat"><b id="total">0</b><span>TOTAL GAME</span></div>
+<div class="stat"><b id="bcount">0</b><span>BESAR</span></div>
+<div class="stat"><b id="kcount">0</b><span>KECIL</span></div>
+</div>
+<div class="note" id="summary"></div>
+</section>
+<footer>VIP GIYO • Tidak menyimpan atau mengarsipkan LW. Muat ulang halaman untuk mulai lagi.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('go').addEventListener('click',()=>{
+ const raw=$('lw').value;
+ $('err').textContent='';$('result').classList.remove('show');
+ const dev=(raw.match(/^\s*DEV\s*:\s*(.+)$/im)||[])[1]?.trim()||'Tidak dicantumkan';
+ const rol=(raw.match(/^\s*ROL\s*:\s*(.+)$/im)||[])[1]?.trim()||'Tidak dicantumkan';
+ const re=/GAME\s*(\d+)\s*:\s*([BK])\s*(\d{2})\s+([\d.,]+)/gi;
+ const games=[];let m;
+ while((m=re.exec(raw))!==null) games.push({no:+m[1],result:m[2].toUpperCase(),first:+m[3][0],second:+m[3][1],bet:+m[4].replace(/[.,]/g,'')});
+ if(!games.length){$('err').textContent='Format GAME belum terbaca. Contoh: GAME 1 : B 16 5000';return;}
+ const b=games.filter(g=>g.result==='B').length,k=games.length-b;
+ // A random entertainment-only pick: past outcomes do not establish the next fair-die result.
+ const pick=Math.random()<.5?'K':'B';
+ $('pick').textContent=pick;$('pick').className='pick '+pick.toLowerCase();
+ $('meaning').textContent=pick==='K'?'KECIL':'BESAR';
+ $('meta').innerHTML=`<span class="pill">DEV: ${safe(dev)}</span><span class="pill">ROL: ${safe(rol)}</span>`;
+ $('total').textContent=games.length;$('bcount').textContent=b;$('kcount').textContent=k;
+ const last=games.slice(-5).map(g=>g.result).join(' · ');
+ $('summary').textContent=`5 hasil terakhir: ${last}. Frekuensi riwayat: ${b} Besar dan ${k} Kecil. Huruf B/K dibaca sebagai hasil aktual; dua digit dibaca sebagai angka awal dan akhir; nominal dicatat terpisah. Tebakan di atas dipilih acak untuk hiburan—riwayat, DEV, dan browser tidak dapat memastikan hasil dadu berikutnya.`;
+ $('result').classList.add('show');
+ $('lw').value=''; // clear pasted LW immediately after local analysis
+});
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+</script></body></html>
